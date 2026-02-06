@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Adversary Tracker</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #111826;
+      --text: #e8eef7;
+      --muted: #a7b3c5;
+      --border: #223149;
+      --danger: #ff5a6a;
+      --ok: #33d17a;
+      --warn: #ffb020;
+      --shadow: 0 8px 24px rgba(0,0,0,.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 900px at 10% 0%, #13223a 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .wrap { max-width: 980px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    select {
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      outline: none;
+      min-width: 240px;
+    }
+
+    button {
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+    button:hover { background: rgba(255,255,255,.10); }
+    button:active { transform: translateY(1px); }
+
+    .btn-primary { border-color: rgba(51,209,122,.35); }
+    .btn-danger  { border-color: rgba(255,90,106,.35); color: #ffd4d8; box-shadow: none; }
+
+    .btn-ghost { background: transparent; box-shadow: none; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pill {
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(0,0,0,.15);
+      white-space: nowrap;
+    }
+
+    .adv-name {
+      font-weight: 600;
+      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 220px;
+    }
+
+    .rows { display: grid; gap: 10px; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 110px 1fr 56px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .2px;
+    }
+
+    .count {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .boxes {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      gap: 6px;
+      align-items: center;
+    }
+
+    .box {
+      height: 18px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      cursor: pointer;
+      transition: transform .04s ease;
+    }
+    .box:active { transform: scale(.97); }
+
+    /* Filled states */
+    .box.filled.health { background: rgba(255,90,106,.30); border-color: rgba(255,90,106,.55); }
+    .box.filled.stress { background: rgba(255,176,32,.35); border-color: rgba(255,176,32,.55); }
+
+    .hint {
+      margin-top: 14px;
+      color: rgba(232,238,247,.55);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Adversary Tracker</h1>
+      <div class="controls">
+        <select id="typeSelect" aria-label="Adversary type">
+          <option value="Generic Adversary">Generic Adversary</option>
+          <option value="Algorithmic Horror">Algorithmic Horror</option>
+          <option value="Blade Drone">Blade Drone</option>
+          <option value="Merc Ranged">Merc Ranged</option>
+          <option value="Merc Melee">Merc Melee</option>
+          <option value="IP">IP</option>
+          <option value="Verner">Verner</option>
+        </select>
+        <button id="addBtn" class="btn-primary">+ Add adversary</button>
+        <button id="clearBtn" class="btn-ghost">Reset all</button>
+      </div>
+    </header>
+
+    <main class="grid" id="list"></main>
+
+    <div class="hint">
+      <b>Health = damage taken</b> (0–15). <b>Stress</b> (0–15). Click boxes to set the value.
+      Click the same filled box again to decrement by 1. Data auto-saves in your browser.
+    </div>
+  </div>
+
+<script>
+(() => {
+  const MAX = 15;
+  const STORAGE_KEY = "adversary_tracker_v2";
+
+  /** @type {{id:string, name:string, kind:string, health:number, stress:number}[]} */
+  let state = load() ?? [];
+
+  const listEl = document.getElementById("list");
+  const typeSelect = document.getElementById("typeSelect");
+  const addBtn = document.getElementById("addBtn");
+  const clearBtn = document.getElementById("clearBtn");
+
+  addBtn.addEventListener("click", () => {
+    addAdversary(typeSelect.value);
+  });
+
+  clearBtn.addEventListener("click", () => {
+    if (!confirm("Reset ALL adversaries?")) return;
+    state = [];
+    save();
+    render();
+  });
+
+  function uid() {
+    return Math.random().toString(16).slice(2) + Date.now().toString(16);
+  }
+
+  function clamp(n, min, max) {
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function nextGenericNumber() {
+    // Count existing generic adversaries and add 1
+    const count = state.filter(a => a.kind === "Generic Adversary").length;
+    return count + 1;
+  }
+
+  function addAdversary(kind) {
+    const name = (kind === "Generic Adversary")
+      ? `Generic Adversary #${nextGenericNumber()}`
+      : kind;
+
+    // Health starts at 0 because it represents damage taken.
+    state.unshift({ id: uid(), name, kind, health: 0, stress: 0 });
+    save();
+    render();
+  }
+
+  function removeAdversary(id) {
+    state = state.filter(a => a.id !== id);
+    save();
+    render();
+  }
+
+  function setStat(id, stat, newValue) {
+    state = state.map(a => {
+      if (a.id !== id) return a;
+      return { ...a, [stat]: clamp(newValue, 0, MAX) };
+    });
+    save();
+    render();
+  }
+
+  function bumpStat(id, stat, delta) {
+    state = state.map(a => {
+      if (a.id !== id) return a;
+      return { ...a, [stat]: clamp(a[stat] + delta, 0, MAX) };
+    });
+    save();
+    render();
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return null;
+      return parsed.map(a => ({
+        id: String(a.id ?? uid()),
+        name: String(a.name ?? "Adversary"),
+        kind: String(a.kind ?? "Generic Adversary"),
+        health: clamp(Number(a.health ?? 0), 0, MAX),
+        stress: clamp(Number(a.stress ?? 0), 0, MAX),
+      }));
+    } catch {
+      return null;
+    }
+  }
+
+  function makeBoxes({ id, stat, value, cls }) {
+    const wrap = document.createElement("div");
+    wrap.className = "boxes";
+
+    for (let i = 1; i <= MAX; i++) {
+      const b = document.createElement("div");
+      b.className = "box" + (i <= value ? ` filled ${cls}` : "");
+      b.title = `${stat}: ${value}/${MAX}`;
+
+      b.addEventListener("click", () => {
+        if (i === value) setStat(id, stat, value - 1);
+        else setStat(id, stat, i);
+      });
+
+      wrap.appendChild(b);
+    }
+    return wrap;
+  }
+
+  function render() {
+    listEl.innerHTML = "";
+
+    if (state.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "card";
+      empty.innerHTML = `
+        <div style="color: rgba(232,238,247,.65); font-size: 13px; line-height: 1.4;">
+          No adversaries yet. Pick a type and hit <b>+ Add adversary</b>.
+        </div>
+      `;
+      listEl.appendChild(empty);
+      return;
+    }
+
+    for (const a of state) {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const head = document.createElement("div");
+      head.className = "card-head";
+
+      const nameWrap = document.createElement("div");
+      nameWrap.className = "name";
+
+      const nm = document.createElement("div");
+      nm.className = "adv-name";
+      nm.textContent = a.name;
+
+      const pill = document.createElement("div");
+      pill.className = "pill";
+      pill.textContent = "0–15";
+
+      nameWrap.appendChild(nm);
+      nameWrap.appendChild(pill);
+
+      const del = document.createElement("button");
+      del.className = "btn-danger";
+      del.textContent = "Remove";
+      del.addEventListener("click", () => removeAdversary(a.id));
+
+      head.appendChild(nameWrap);
+      head.appendChild(del);
+
+      const rows = document.createElement("div");
+      rows.className = "rows";
+
+      // Health row (damage taken)
+      const r1 = document.createElement("div");
+      r1.className = "row";
+
+      const l1 = document.createElement("div");
+      l1.className = "label";
+      l1.textContent = "DAMAGE";
+
+      const c1 = document.createElement("div");
+      c1.className = "count";
+      c1.textContent = `${a.health}/${MAX}`;
+
+      r1.appendChild(l1);
+      r1.appendChild(makeBoxes({ id: a.id, stat: "health", value: a.health, cls: "health" }));
+      r1.appendChild(c1);
+
+      // Stress row
+      const r2 = document.createElement("div");
+      r2.className = "row";
+
+      const l2 = document.createElement("div");
+      l2.className = "label";
+      l2.textContent = "STRESS";
+
+      const c2 = document.createElement("div");
+      c2.className = "count";
+      c2.textContent = `${a.stress}/${MAX}`;
+
+      r2.appendChild(l2);
+      r2.appendChild(makeBoxes({ id: a.id, stat: "stress", value: a.stress, cls: "stress" }));
+      r2.appendChild(c2);
+
+      rows.appendChild(r1);
+      rows.appendChild(r2);
+
+      // Quick +/- buttons
+      const foot = document.createElement("div");
+      foot.className = "footer-actions";
+      foot.innerHTML = `
+        <button class="btn-ghost" data-act="h-">Damage -1</button>
+        <button class="btn-ghost" data-act="h+">Damage +1</button>
+        <button class="btn-ghost" data-act="s-">Stress -1</button>
+        <button class="btn-ghost" data-act="s+">Stress +1</button>
+      `;
+      foot.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const act = btn.getAttribute("data-act");
+        if (act === "h-") bumpStat(a.id, "health", -1);
+        if (act === "h+") bumpStat(a.id, "health", +1);
+        if (act === "s-") bumpStat(a.id, "stress", -1);
+        if (act === "s+") bumpStat(a.id, "stress", +1);
+      });
+
+      card.appendChild(head);
+      card.appendChild(rows);
+      card.appendChild(foot);
+
+      listEl.appendChild(card);
+    }
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
